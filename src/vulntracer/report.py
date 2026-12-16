@@ -5,9 +5,9 @@ import datetime
 from pydantic import BaseModel, Field, computed_field
 
 from . import __version__
-from .actions import build_actions
-from .engine import SCANNER_VERSION
+from .advice.updates import build_actions
 from .models import Action, Change, EolItem, Finding, Outdated, ParentCheck, TargetCheck
+from .scanner.osv_scanner import SCANNER_VERSION
 
 REPORT_NAME = "vulntracer-report"
 """File name, without the extension, of the reports that Vulntracer saves by default."""
@@ -30,6 +30,8 @@ class Report(BaseModel):
     eol: list[EolItem] = Field(default_factory=list)
     notices: list[str] = Field(default_factory=list)
     """What could not be checked."""
+    analysed_by: str | None = None
+    """The AI model that judged reachability, when Vulntracer asked one itself."""
     base: str | None = None
     """Set when only the changes since this branch or commit were reported."""
     changes: list[Change] = Field(default_factory=list)

@@ -104,6 +104,9 @@ def render_terminal(
         heading("Not checked")
         for notice in report.notices:
             line(w.plain(notice), indent=2)
+    if report.analysed_by:
+        console.print()
+        line((f"Reachability judged by {w.plain(report.analysed_by)}. These are estimates.", "dim"))
     if shortened:
         console.print()
         line("This is the short report. Use --all to see everything, or --format html for a page.")

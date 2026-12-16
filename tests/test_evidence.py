@@ -1,6 +1,6 @@
 import pytest
 
-from vulntracer.evidence import EvidenceError, check_analysis, count_matches
+from vulntracer.ai.evidence import EvidenceError, check_analysis, count_matches
 from vulntracer.models import Finding, Package, Severity, Verdict
 
 

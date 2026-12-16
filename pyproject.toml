@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vulntracer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Finds vulnerable, outdated and end-of-life dependencies, and explains what to fix first."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,6 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+ai = ["anthropic>=2.21", "openai>=3.71", "keyring>=25"]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
 
 [project.urls]
@@ -54,3 +55,7 @@ ignore = ["S603", "S607"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["keyring", "keyring.*"]
+ignore_missing_imports = true

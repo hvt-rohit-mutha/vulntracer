@@ -52,6 +52,8 @@ def render_markdown(report: Report) -> str:
         lines.append("")
     if report.notices:
         lines += ["## Not checked", ""] + [f"- {_text(n)}" for n in report.notices] + [""]
+    if report.analysed_by:
+        lines += [f"_Reachability judged by {_text(report.analysed_by)}. These are estimates._", ""]
     return "\n".join(lines)
 
 

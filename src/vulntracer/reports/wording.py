@@ -2,7 +2,7 @@
 
 import re
 
-from ..coverage import short_list
+from ..dependencies.versions import change_size
 from ..models import (
     Action,
     Change,
@@ -15,7 +15,7 @@ from ..models import (
     Verdict,
 )
 from ..report import Report
-from ..versions import change_size
+from ..scanner.coverage import short_list
 
 PRIORITY_TITLES = {
     Priority.FIX_FIRST: "Fix first",

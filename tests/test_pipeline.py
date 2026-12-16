@@ -4,9 +4,9 @@ import subprocess
 
 import pytest
 
-from vulntracer.engine import EngineError
-from vulntracer.lookup import LookupFailed
+from vulntracer.lookups.http_cache import LookupFailed
 from vulntracer.pipeline import scan
+from vulntracer.scanner.osv_scanner import EngineError
 
 
 def at(output, root):

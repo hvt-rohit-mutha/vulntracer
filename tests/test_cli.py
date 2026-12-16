@@ -5,8 +5,8 @@ from test_reports import make_finding, make_report
 from typer.testing import CliRunner
 
 from vulntracer import __version__, cli
-from vulntracer.engine import EngineError
 from vulntracer.models import Severity
+from vulntracer.scanner.osv_scanner import EngineError
 
 
 @pytest.fixture

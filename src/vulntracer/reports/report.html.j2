@@ -89,6 +89,6 @@ code { font: .88em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 {% endfor %}
 </ul>
 {% endif %}
-<p class="soft" style="margin-top:2.5rem">Made by Vulntracer {{ report.vulntracer_version }} with osv-scanner {{ report.scanner_version }}. Reachability answers are estimates.</p>
+<p class="soft" style="margin-top:2.5rem">Made by Vulntracer {{ report.vulntracer_version }} with osv-scanner {{ report.scanner_version }}.{% if report.analysed_by %} Reachability judged by {{ report.analysed_by }}.{% endif %} Reachability answers are estimates.</p>
 </body>
 </html>

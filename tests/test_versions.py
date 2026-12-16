@@ -1,6 +1,6 @@
 import pytest
 
-from vulntracer.versions import compare, is_newer
+from vulntracer.dependencies.versions import compare, is_newer
 
 
 @pytest.mark.parametrize(

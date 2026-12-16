@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from vulntracer import __version__
-from vulntracer.mcp_server import create_server
+from vulntracer.ai.assistant_server import create_server
+from vulntracer.ai.instructions import skill_markdown
 
 ROOT = Path(__file__).parent.parent
 PLUGIN = ROOT / "plugins" / "vulntracer"
@@ -42,3 +43,10 @@ async def test_the_skill_names_only_tools_that_exist():
     tools = {tool.name for tool in await create_server().list_tools()}
 
     assert set(re.findall(r"`((?:scan|get|record|write)_\w+)`", text)) == tools
+
+
+def test_the_skill_is_built_from_the_shared_instructions():
+    """SKILL.md is generated: edit ai/instructions, then run scripts/build_skill.py."""
+    text = (PLUGIN / "skills" / "vulntracer" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert text.replace("\r\n", "\n") == skill_markdown(), "Run: python scripts/build_skill.py"

@@ -19,18 +19,37 @@ Write a failing test first, then the change.
 
 ## Where things are
 
+[The architecture diagram](docs/Vulntracer_Architecture.pdf) shows how a scan flows, what
+`vulntracer analyze` does for each finding, and what leaves the computer. All paths are under
+`src/vulntracer/` unless they start with `plugins/`.
+
 | File | What it does |
 | --- | --- |
 | `pipeline.py` | One scan, from a folder to a report. Start here. |
-| `engine.py` | Downloads, verifies and runs osv-scanner |
-| `findings.py`, `coverage.py` | Reads the results, and finds gaps |
-| `manifests.py`, `graph.py` | Direct packages, and what brings in the others |
-| `actions.py`, `targets.py` | Groups findings into updates, and checks the proposed versions |
-| `parents.py`, `ranges.py` | Finds which version of a parent package to update to |
-| `registry.py`, `eol.py`, `lookup.py` | Newer versions and end-of-life dates |
-| `evidence.py` | Checks what an AI cites |
-| `mcp_server.py` | The server for AI tools |
+| `cli.py` | The `vulntracer` command |
+| `models.py`, `report.py` | The data every part shares, and the result of one scan |
+| `branch_diff.py` | Compares with a branch or commit, for `--base` |
+| `scanner/osv_scanner.py` | Downloads, verifies and runs osv-scanner |
+| `scanner/osv_results.py`, `scanner/coverage.py` | Reads the results, and finds gaps |
+| `dependencies/direct.py`, `dependencies/lockfile_graph.py` | Direct packages, and what brings in the others |
+| `dependencies/versions.py`, `dependencies/version_ranges.py` | Comparing versions, and ranges such as `^1.2` |
+| `advice/updates.py`, `advice/target_check.py` | Groups findings into updates, and checks the proposed versions |
+| `advice/parent_updates.py` | Finds which version of a parent package to update to |
+| `lookups/newer_versions.py`, `lookups/end_of_life.py`, `lookups/http_cache.py` | Newer versions and end-of-life dates |
+| `ai/evidence.py` | Checks what an AI cites |
+| `ai/assistant_server.py` | The server that AI coding assistants connect to |
+| `ai/instructions/` | Everything the AI is told, shared by the plugin and `analyze`. Tune the AI here |
+| `ai/finding_brief.py` | What the AI is shown about one finding |
+| `ai/connectors/` | Claude, and OpenAI-compatible services, for `vulntracer analyze` |
+| `ai/harness/` | The built-in agent: which findings to ask about, the conversation, read-only tools |
+| `config/` | `vulntracer config`: the user's own settings and API keys |
 | `reports/` | Terminal, Markdown, HTML and JSON |
 | `plugins/vulntracer/` | One plugin folder for all the AI tools |
 
-To update osv-scanner, change the version and every checksum in `engine.py`, then run the live tests.
+`plugins/vulntracer/skills/vulntracer/SKILL.md` is generated. Edit the files in `ai/instructions/`,
+then run `python scripts/build_skill.py`. A test fails if the two disagree.
+
+The architecture diagram is drawn by `scripts/build_architecture.py` (it needs `pip install reportlab`).
+Rebuild it when you change something it shows.
+
+To update osv-scanner, change the version and every checksum in `scanner/osv_scanner.py`, then run the live tests.

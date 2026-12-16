@@ -10,13 +10,18 @@ import typer
 from rich.console import Console
 
 from . import __version__
-from .actions import SEVERITY_ORDER
-from .engine import EngineError
-from .models import Severity
+from .advice.updates import SEVERITY_ORDER
+from .ai.connectors import ConnectorError, make_connector
+from .ai.harness import analyze as analyze_report
+from .ai.harness import choose
+from .config import commands as config_commands
+from .config.settings import SettingsError, load_settings
+from .models import Finding, Severity
 from .pipeline import scan as scan_project
-from .report import REPORT_NAME
+from .report import REPORT_NAME, Report
 from .reports import Format, render
 from .reports.terminal import render_terminal
+from .scanner.osv_scanner import EngineError
 
 app = typer.Typer(
     help="Find risky dependencies and see what to fix first.",
@@ -25,6 +30,9 @@ app = typer.Typer(
     pretty_exceptions_enable=False,
 )
 _PROBLEMS_FOUND, _COULD_NOT_SCAN = 1, 2
+
+
+app.add_typer(config_commands.app, name="config")
 
 
 class FailOn(StrEnum):
@@ -80,6 +88,11 @@ def scan(
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(_COULD_NOT_SCAN) from error
 
+    _show(report, format, output, everything)
+    _check_fail_on(report, fail_on)
+
+
+def _show(report: Report, format: Format, output: Path | None, everything: bool) -> None:
     if output is None and format is Format.HTML:
         output = Path(f"{REPORT_NAME}.html")
     if output is not None:
@@ -90,6 +103,8 @@ def scan(
     else:
         typer.echo(render(report, format))
 
+
+def _check_fail_on(report: Report, fail_on: "FailOn | None") -> None:
     if fail_on is not None:
         limit = SEVERITY_ORDER[Severity(fail_on)]
         order = SEVERITY_ORDER | {Severity.UNKNOWN: SEVERITY_ORDER[Severity.MEDIUM]}
@@ -98,9 +113,111 @@ def scan(
 
 
 @app.command()
+def analyze(
+    project: Annotated[Path, typer.Argument(help="Folder to scan.")] = Path("."),
+    base: Annotated[
+        str | None,
+        typer.Option(help="Report only what changed since this branch or commit, such as main."),
+    ] = None,
+    format: Annotated[Format, typer.Option(help="How to show the result.")] = Format.TERMINAL,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write the result to this file.")
+    ] = None,
+    fail_on: Annotated[
+        FailOn | None,
+        typer.Option(help="Exit with code 1 if there is a finding this severe, or worse."),
+    ] = None,
+    everything: Annotated[
+        bool, typer.Option("--all", help="Show every issue in the terminal, however many.")
+    ] = False,
+    provider: Annotated[
+        str | None, typer.Option(help="claude or openai (any OpenAI-compatible service).")
+    ] = None,
+    model: Annotated[str | None, typer.Option(help="The model to use.")] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="Address of an OpenAI-compatible service, or a proxy.")
+    ] = None,
+    effort: Annotated[
+        str | None, typer.Option(help="Claude only: low, medium, high, xhigh or max.")
+    ] = None,
+    max_findings: Annotated[
+        int | None, typer.Option(help="Most findings to investigate, the most urgent first.")
+    ] = None,
+    env_file: Annotated[
+        Path | None,
+        typer.Option(help="Read settings and keys from this file. Projects' own files never are."),
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option(help="Scan and show what would be sent to the AI, without sending.")
+    ] = False,
+) -> None:
+    """Scan a project, then ask an AI model whether the most urgent findings affect its code.
+
+    The model reads the project through read-only tools, so parts of the code are sent to the
+    AI service you choose. Set it up with: vulntracer config
+    """
+    options = {
+        "provider": provider,
+        "model": model,
+        "base_url": base_url,
+        "effort": effort,
+        "max_findings": max_findings,
+    }
+    try:
+        settings, variables = load_settings(options, env_file=env_file)
+        settings.chosen_model()
+        connector = None if dry_run else make_connector(settings, variables)
+    except (SettingsError, ConnectorError) as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(_COULD_NOT_SCAN) from error
+
+    status = Console(stderr=True)
+    try:
+        with status.status("Scanning... the first run also downloads osv-scanner (about 60 MB)."):
+            report = scan_project(project, base=base)
+    except EngineError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(_COULD_NOT_SCAN) from error
+
+    if connector is None:
+        chosen = choose(report, settings.max_findings)
+        typer.echo(
+            f"Dry run: {len(chosen)} findings would be sent to {settings.provider}"
+            f" {settings.chosen_model()} at {settings.base_url or 'its usual address'}:"
+        )
+        for finding in chosen:
+            typer.echo(f"  {finding.id}  {finding.package.name} {finding.package.version}")
+        return
+
+    typer.echo(
+        f"AI analysis: {connector.description}. The vulnerability details and the parts of the"
+        " code the model asks to read are sent there.",
+        err=True,
+    )
+    failed: ConnectorError | None = None
+    with status.status("Asking the AI...") as live:
+
+        def progress(done: int, total: int, finding: Finding) -> None:
+            live.update(f"Asking the AI about {finding.package.name} ({done + 1} of {total})...")
+
+        try:
+            analyze_report(
+                report, project, connector, limit=settings.max_findings, progress=progress
+            )
+        except ConnectorError as error:
+            failed = error
+
+    _show(report, format, output, everything)
+    if failed is not None:
+        typer.echo(f"Error: {failed}", err=True)
+        raise typer.Exit(_COULD_NOT_SCAN)
+    _check_fail_on(report, fail_on)
+
+
+@app.command()
 def mcp() -> None:
     """Start the server that AI tools connect to. You do not need to run this yourself."""
-    from .mcp_server import create_server
+    from .ai.assistant_server import create_server
 
     create_server().run("stdio")
 

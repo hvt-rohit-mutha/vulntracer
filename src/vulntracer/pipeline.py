@@ -6,18 +6,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .changes import compare_packages, export_revision
-from .coverage import find_gaps, short_list
-from .engine import EngineError, cache_dir, check_versions, ensure_scanner, run_scanner
-from .eol import check_eol, discover_runtimes
-from .findings import parse_osv_output
-from .lookup import Fetch, Lookup
-from .manifests import mark_direct
+from .advice.parent_updates import find_parent_updates
+from .advice.target_check import check_targets
+from .branch_diff import compare_packages, export_revision
+from .dependencies.direct import mark_direct
+from .lookups.end_of_life import check_eol, discover_runtimes
+from .lookups.http_cache import Fetch, Lookup
+from .lookups.newer_versions import find_outdated
 from .models import Finding, Package
-from .parents import find_parent_updates
-from .registry import find_outdated
 from .report import Report
-from .targets import check_targets
+from .scanner.coverage import find_gaps, short_list
+from .scanner.osv_results import parse_osv_output
+from .scanner.osv_scanner import EngineError, cache_dir, check_versions, ensure_scanner, run_scanner
 
 Run = Callable[[Path], dict[str, Any] | None]
 Check = Callable[[list[Package]], dict[str, Any] | None]

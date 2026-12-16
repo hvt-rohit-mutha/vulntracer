@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "vulntracer",
   "displayName": "Vulntracer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find risky dependencies, check whether your code is affected, and see what to fix first.",
   "suggestedPrompts": ["Scan this project and tell me what to fix first."]
 }

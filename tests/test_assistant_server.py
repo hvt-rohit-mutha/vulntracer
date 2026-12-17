@@ -147,3 +147,32 @@ async def test_the_ai_is_told_what_brings_in_an_indirect_package(monkeypatch, pr
     update = json.loads(result.content[0].text)["updates"][0]
     assert update["brought_in_by"] == ["grunt 1.0.3"]
     assert update["parent_updates"] == ["Update grunt 1.0.3 → 1.5.3 (minor)"]
+
+
+async def test_a_suggested_fix_ends_up_in_the_report(call, project):
+    scan = (await call("scan_repository", path=str(project)))["scan_id"]
+    await call(
+        "record_analysis", scan_id=scan, finding_id=FINDING, verdict="likely_reachable",
+        explanation="Input reaches template.", suggested_fix="Escape input first.",
+        evidence=[{"file": "src/a.js", "line": 2, "snippet": "_.template(input)"}],
+    )  # fmt: skip
+    await call("write_report", scan_id=scan, format="markdown")
+
+    assert "Escape input first." in (project / "vulntracer-report.md").read_text("utf-8")
+
+
+async def test_the_scan_result_carries_the_rules_for_the_answer(call, project):
+    rules = (await call("scan_repository", path=str(project)))["rules"]
+
+    assert "Never edit, create or delete" in rules
+    assert 'never "confirmed"' in rules
+
+
+async def test_the_server_tells_the_assistant_to_scan_first_and_the_rules():
+    async with create_connected_server_and_client_session(
+        assistant_server.create_server()
+    ) as session:
+        instructions = (await session.initialize()).instructions
+
+    assert "start with scan_repository" in instructions
+    assert "Never edit, create or delete" in instructions

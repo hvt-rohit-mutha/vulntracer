@@ -2,7 +2,7 @@
 
 import re
 
-from ..models import Finding
+from ..models import Finding, Issue
 from ..report import Report
 from . import wording as w
 
@@ -28,6 +28,12 @@ def render_markdown(report: Report) -> str:
         lines += ["## Fixed by this change", ""]
         lines += [f"- {_short(f)}" for f in report.resolved] + [""]
 
+    if report.issues:
+        lines += ["## Issues", ""]
+        lines += ["| Issue | Found in | Type | Fix and recommendation | Risk |"]
+        lines += ["| --- | --- | --- | --- | --- |"]
+        lines += [_issue_row(issue) for issue in report.issues] + [""]
+
     for title, actions in w.by_priority(report):
         lines += [f"## {title}", ""]
         for action in actions:
@@ -48,7 +54,9 @@ def render_markdown(report: Report) -> str:
         ] + [""]
     if report.outdated:
         lines += ["## Newer versions", ""]
-        lines += [f"- {_code(o.package.name)}: {_text(w.outdated(o))}" for o in report.outdated]
+        newer, hidden = w.newer_versions(report)
+        lines += [f"- {_code(o.package.name)}: {_text(w.outdated(o))}" for o in newer]
+        lines += [f"- and {hidden} more (in the JSON report)"] if hidden else []
         lines.append("")
     if report.notices:
         lines += ["## Not checked", ""] + [f"- {_text(n)}" for n in report.notices] + [""]
@@ -77,3 +85,19 @@ def _finding(finding: Finding) -> list[str]:
             effort = f" ({w.EFFORT[analysis.effort]} effort)" if analysis.effort else ""
             lines.append(f"  - Updating{effort}: {_text(analysis.upgrade_notes)}")
     return lines
+
+
+def _issue_row(issue: Issue) -> str:
+    """One table row. Each cell is escaped text; <br> separates the lines of a cell."""
+    found = [_text(w.issue_declared(issue))] + [_text(u) for u in w.issue_used(issue)]
+    fix = [_text(f) for f in w.issue_fix(issue)]
+    if issue.suggestion:
+        fix.append(f"**{w.AI_SUGGESTION}:** {_text(issue.suggestion)}")
+    cells = [
+        _text(w.issue_name(issue)),
+        "<br>".join(found),
+        w.KINDS[issue.kind],
+        "<br>".join(fix),
+        f"**{w.RISKS[issue.risk]}** ({_text(issue.risk_reason)})",
+    ]
+    return "| " + " | ".join(cells) + " |"

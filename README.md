@@ -82,6 +82,8 @@ and local models through Ollama. See [Analysing with your own AI key](https://gi
   advisory names. Vulntracer repeats those searches and shows its own counts.
 - That does not prove the reasoning, so answers say "likely". The AI cannot hide a finding. It can
   move one down by one step, but never a critical or malicious one.
+- The AI only reads your code; it never edits it. Its suggested fixes are text for you to review
+  and apply.
 - A clean report means no *known* vulnerabilities in what was checked.
 - Without a lockfile, versions are estimated or the project is not scanned. The report says which.
 

@@ -1,6 +1,6 @@
 ---
 name: vulntracer
-description: Use when the user asks to scan a project for vulnerable, outdated or end-of-life dependencies, asks which dependency to update or fix first, or asks whether a CVE or security advisory affects their code.
+description: Use when the user asks to scan or check a project, its dependencies or packages for security issues, vulnerabilities, CVEs, outdated or end-of-life versions; asks what to fix, update or upgrade first; or asks whether a security advisory affects their code. Use it before reviewing dependencies by hand.
 ---
 
 # Vulntracer

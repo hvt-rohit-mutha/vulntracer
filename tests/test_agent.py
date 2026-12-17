@@ -8,7 +8,7 @@ from vulntracer import cli
 from vulntracer.ai.connectors.base import ConnectorError, Reply, ToolCall
 from vulntracer.ai.harness import analyze, choose
 from vulntracer.ai.harness.agent import MAX_TURNS, investigate
-from vulntracer.ai.harness.tools import ProjectFiles, ToolError
+from vulntracer.ai.harness.tools import TOOLS, ProjectFiles, ToolError
 from vulntracer.config import keys, settings
 from vulntracer.models import Severity, Verdict
 from vulntracer.reports import render
@@ -333,3 +333,15 @@ def test_a_failing_service_still_prints_the_report_and_exits_2(command):
 
     assert result.exit_code == 2
     assert "lodash" in result.output and "Could not reach" in result.output
+
+
+def test_the_suggested_fix_is_saved(project):
+    finding = make_finding()
+    investigate(ScriptedAI(record(suggested_fix="Escape req.body first.")), project, finding)
+
+    assert finding.analysis.suggested_fix == "Escape req.body first."
+
+
+def test_the_agent_must_give_a_suggested_fix_or_an_empty_one():
+    schema = next(t for t in TOOLS if t.name == "record_analysis").parameters
+    assert "suggested_fix" in schema["required"]

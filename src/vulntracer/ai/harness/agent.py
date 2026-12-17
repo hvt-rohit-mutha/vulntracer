@@ -115,6 +115,7 @@ def _record(project: Path, finding: Finding, arguments: dict[str, Any]) -> Analy
             searches=[str(s) for s in searches],
             upgrade_notes=str(arguments.get("upgrade_notes") or ""),
             effort=str(arguments.get("effort") or "") or None,
+            suggested_fix=str(arguments.get("suggested_fix") or ""),
         )
     except (KeyError, ValueError, TypeError) as error:
         raise EvidenceError(f"Wrong input: {error}") from error

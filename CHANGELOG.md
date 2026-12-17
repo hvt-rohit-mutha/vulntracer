@@ -3,6 +3,41 @@
 Versions follow [semantic versioning](https://semver.org): while the first number is 0, a new
 middle number can add features and change how things work; the last number is for fixes.
 
+## 0.3.0
+
+Reports start with an issues table. Everything in 0.2.0 still works as before.
+
+### Added
+
+- An **Issues** table at the top of every report: one row for each vulnerability, end-of-life
+  item and deprecated version, with where it was found, its type (security, out of support or
+  deprecated), the fix and a risk with the reason for it. Rows are sorted by risk. The JSON report
+  has the same rows under `issues`.
+- Risk rules: a security issue starts from its severity (unknown counts as medium); a malicious
+  package is always critical; an AI conclusion that the vulnerable part is likely not used, or a
+  development-only package, lowers it one step, never below low and never for a critical one.
+  Support that has ended is high; support that ends within six months is medium; a deprecated
+  version is medium.
+- The AI now lists every place that uses the vulnerable part, up to 20, and suggests a fix in
+  words (`suggested_fix`). Reports label it "AI suggestion (review before applying)".
+- For an end-of-life item, reports name the release to move to.
+
+### Changed
+
+- End of support is reported six months ahead instead of three.
+- The newer-versions list in Markdown, HTML and the short terminal report shows the five biggest
+  changes and how many more there are. `--all` and the JSON report keep the whole list.
+- The short terminal report shows the five riskiest issues; `--all` shows every one.
+- The AI is told never to edit, create or delete the project's files.
+- When the AI judges that the vulnerable part is likely not used, the issue row lists what was
+  searched and how many matches Vulntracer found, instead of "No use cited".
+- The plugin's summary must use the report's words ("likely", never "confirmed"), keep the
+  report's risk, and name the findings it did not investigate.
+- These rules, and "never edit", also come with every `scan_repository` result and the
+  plugin's own instructions, so an assistant sees them even if it does not load the skill.
+  The skill's description now matches plain requests such as "check this project for
+  security issues".
+
 ## 0.2.0
 
 Adds a way to run the AI check without an AI coding tool. Everything in 0.1.0 still works as

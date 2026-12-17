@@ -8,9 +8,12 @@ from ..models import (
     Change,
     EolItem,
     Finding,
+    Issue,
+    IssueKind,
     Outdated,
     ParentUpdate,
     Priority,
+    Risk,
     Search,
     Verdict,
 )
@@ -28,6 +31,17 @@ VERDICTS = {
     Verdict.UNSURE: "Not clear whether it is reachable",
 }
 EFFORT = {"S": "small", "M": "medium", "L": "large"}
+RISKS = {Risk.CRITICAL: "Critical", Risk.HIGH: "High", Risk.MEDIUM: "Medium", Risk.LOW: "Low"}
+KINDS = {
+    IssueKind.SECURITY: "Security",
+    IssueKind.OUT_OF_SUPPORT: "Out of support",
+    IssueKind.DEPRECATED: "Deprecated",
+}
+AI_SUGGESTION = "AI suggestion (review before applying)"
+NOT_ANALYSED = "Not analysed: no AI has looked at the code for this one"
+NEWER_SHOWN = 5
+"""Newer versions listed in a report, the biggest changes first, unless everything is asked for."""
+_CHANGE_ORDER = {"major": 0, "minor": 1, "patch": 2}
 
 
 def plain(text: str) -> str:
@@ -116,8 +130,12 @@ def parents(action: Action) -> list[str]:
 
 
 def parent_updates(action: Action) -> list[str]:
+    return parent_update_lines(action.parent_updates)
+
+
+def parent_update_lines(updates: list[ParentUpdate]) -> list[str]:
     def having(state: str) -> list[ParentUpdate]:
-        return [u for u in action.parent_updates if u.state == state]
+        return [u for u in updates if u.state == state]
 
     lines = []
     if found := having("update"):
@@ -182,3 +200,56 @@ def change(item: Change) -> str:
     if not before:
         return f"added {after}"
     return f"{before} → {after}" if after else f"removed {before}"
+
+
+def newer_versions(report: Report, *, everything: bool = False) -> tuple[list[Outdated], int]:
+    """The newer versions to list, biggest change first, and how many were left out."""
+    ranked = sorted(report.outdated, key=lambda o: _CHANGE_ORDER.get(o.change, len(_CHANGE_ORDER)))
+    shown = ranked if everything else ranked[:NEWER_SHOWN]
+    return shown, len(ranked) - len(shown)
+
+
+def issue_name(issue: Issue) -> str:
+    ids = f" ({plain(', '.join(issue.ids[:2]))})" if issue.ids else ""
+    return f"{plain(issue.subject)}: {plain(issue.title)}{ids}"
+
+
+def issue_declared(issue: Issue) -> str:
+    return "Declared in " + (plain(", ".join(issue.declared_in)) or "an unknown file")
+
+
+def issue_used(issue: Issue) -> list[str]:
+    """Where the project's code uses it, as the AI found and Vulntracer checked. Empty if none."""
+    if issue.kind is not IssueKind.SECURITY:
+        return []
+    if not issue.analysed or issue.verdict is None:
+        return [NOT_ANALYSED]
+    places = [f"{plain(e.file)}:{e.line}" for e in issue.used_at]
+    searched = [
+        f"“{plain(s.text)}” ({count(s.matches, 'match', 'matches')})" for s in issue.searches
+    ]
+    if places:
+        used = f"Used at {', '.join(places)}"
+    elif searched:
+        used = "Searched for " + short_list(searched, 5)
+    else:
+        used = "No use cited"
+    return [f"{VERDICTS[issue.verdict]}. {used}"]
+
+
+def issue_fix(issue: Issue) -> list[str]:
+    name, target = plain(issue.name), plain(issue.update_to or "")
+    if issue.kind is IssueKind.OUT_OF_SUPPORT:
+        lines = [f"Move to {name} {target}" if target else f"Move to a supported {name} release"]
+    elif issue.kind is IssueKind.DEPRECATED:
+        lines = [f"Update {name} to {target}, or replace it" if target else f"Replace {name}"]
+    else:
+        lines = [f"Update {name} to {target}" if target else "No fixed version yet"]
+        if issue.brought_in_by:
+            lines.append("Brought in by " + short_list([plain(p) for p in issue.brought_in_by], 5))
+        lines += parent_update_lines(issue.parent_updates)
+    return lines
+
+
+def issue_risk(issue: Issue) -> str:
+    return f"{RISKS[issue.risk]} ({plain(issue.risk_reason)})"

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -79,6 +79,38 @@ def test_warns_when_support_ends_within_90_days(tmp_path):
 
     assert not item.ended
     assert str(item.date) == "2027-01-30"
+
+
+def test_warns_when_support_ends_within_6_months(tmp_path):
+    data = product(("24", False, "2028-04-30"), ("22", False, str(TODAY + timedelta(days=170))))
+
+    assert not check(tmp_path, "22", data).items[0].ended
+
+
+def test_support_ending_after_6_months_is_not_reported(tmp_path):
+    data = product(("24", False, "2028-04-30"), ("22", False, str(TODAY + timedelta(days=200))))
+
+    assert check(tmp_path, "22", data).items == []
+
+
+def test_names_the_newest_supported_release_to_move_to(tmp_path):
+    assert check(tmp_path, "18").items[0].supported == "24"
+
+
+def test_prefers_the_newest_long_term_release_when_there_are_some(tmp_path):
+    data = product(
+        ("25", False, "2026-06-01"), ("24", False, "2028-04-30"), ("18", True, "2025-04-30")
+    )
+    data["result"]["releases"][1]["isLts"] = True
+    data["result"]["releases"][0]["isLts"] = False
+
+    assert check(tmp_path, "18", data).items[0].supported == "24"
+
+
+def test_no_supported_release_is_named_when_every_one_has_ended(tmp_path):
+    data = product(("18", True, "2025-04-30"))
+
+    assert check(tmp_path, "18", data).items[0].supported is None
 
 
 def test_a_supported_runtime_is_not_reported(tmp_path):

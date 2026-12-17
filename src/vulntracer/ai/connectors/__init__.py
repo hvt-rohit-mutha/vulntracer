@@ -1,4 +1,4 @@
-"""Connections to AI services, for `vulntracer analyze`. They need: pip install "vulntracer[ai]""""
+"""Connections to AI services, for `vulntracer analyze`. They need the "ai" extra (see _INSTALL)."""
 
 from collections.abc import Mapping
 

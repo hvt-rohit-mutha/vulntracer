@@ -64,7 +64,7 @@ For scheduled scans, CI pipelines, or anyone without an AI coding tool, Vulntrac
 itself, with read-only access to the project:
 
 ```
-pipx install 'vulntracer[ai]'
+pipx install "vulntracer[ai]"
 vulntracer config set-key claude             # or: provider openai, with any OpenAI-compatible service
 vulntracer analyze
 ```

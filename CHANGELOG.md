@@ -18,7 +18,7 @@ before.
 - Connectors for Claude (through Anthropic's SDK, with server-side fallback on refusal for the
   models that support it) and for OpenAI and any service that speaks its format, such as
   OpenRouter, Gemini or a local model through Ollama. They are an optional extra:
-  `pip install 'vulntracer[ai]'`.
+  `pip install "vulntracer[ai]"`.
 - `vulntracer config`: saves settings in the user's own folder and API keys in the computer's
   password store. Settings are never read from the scanned project.
 - Reports name the model that judged reachability.

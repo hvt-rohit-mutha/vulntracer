@@ -1,4 +1,4 @@
-"""Connections to AI services, for `vulntracer analyze`. They need: pip install 'vulntracer[ai]'"""
+"""Connections to AI services, for `vulntracer analyze`. They need: pip install "vulntracer[ai]""""
 
 from collections.abc import Mapping
 
@@ -17,7 +17,7 @@ __all__ = [
     "make_connector",
 ]
 
-_INSTALL = "The AI connectors are not installed. Run: pip install 'vulntracer[ai]'"
+_INSTALL = 'The AI connectors are not installed. Run: pip install "vulntracer[ai]"'
 
 
 def make_connector(settings: Settings, variables: Mapping[str, str]) -> Connector:

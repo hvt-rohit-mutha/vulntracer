@@ -13,7 +13,7 @@ your code in each case.
 The AI connectors are an optional extra:
 
 ```
-pipx install 'vulntracer[ai]'
+pipx install "vulntracer[ai]"
 ```
 
 or, if Vulntracer is already installed: `pipx inject vulntracer anthropic openai keyring`.
@@ -143,6 +143,6 @@ Keep the key in your CI system's secrets, never in the repository, and pass it t
 `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`) environment variable. Then:
 
 ```
-pipx install 'vulntracer[ai]'
+pipx install "vulntracer[ai]"
 vulntracer analyze --format html --fail-on critical
 ```

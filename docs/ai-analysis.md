@@ -123,7 +123,9 @@ Before anything is sent, Vulntracer prints the model and the address it is sendi
 
 For each finding, the AI gets the advisory and the places that mention the package. It can then
 search the code, read files and list folders, and finally records one conclusion: likely
-reachable, likely unreachable, or unsure. That conclusion goes through the same check as in an AI
+reachable, likely unreachable, or unsure, with up to 20 places in the code that use the
+vulnerable part and a suggested fix in words. The AI has no tool that changes files, so the fix is
+left for you to review and apply. That conclusion goes through the same check as in an AI
 coding tool: cited lines must exist, and "unreachable" needs a search for something the advisory
 names. If a citation is refused, the AI is told why and may try again, up to three times.
 

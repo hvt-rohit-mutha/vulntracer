@@ -5,8 +5,18 @@ import datetime
 from pydantic import BaseModel, Field, computed_field
 
 from . import __version__
+from .advice.issues import build_issues
 from .advice.updates import build_actions
-from .models import Action, Change, EolItem, Finding, Outdated, ParentCheck, TargetCheck
+from .models import (
+    Action,
+    Change,
+    EolItem,
+    Finding,
+    Issue,
+    Outdated,
+    ParentCheck,
+    TargetCheck,
+)
 from .scanner.osv_scanner import SCANNER_VERSION
 
 REPORT_NAME = "vulntracer-report"
@@ -42,3 +52,9 @@ class Report(BaseModel):
     @property
     def actions(self) -> list[Action]:
         return build_actions(self.findings, self.targets, self.parents)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def issues(self) -> list[Issue]:
+        """One row for each vulnerability, end of life and deprecated version, riskiest first."""
+        return build_issues(self.actions, self.eol, self.outdated)

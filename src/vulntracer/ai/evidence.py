@@ -12,6 +12,7 @@ from typing import Any
 from ..lookups.end_of_life import walk_files
 from ..models import Analysis, Evidence, Finding, Search, Verdict
 from ..report import REPORT_NAME
+from .instructions import tool_text as text
 
 _MAX_BYTES = 2_000_000
 _MIN_SNIPPET = 3
@@ -41,10 +42,13 @@ def check_analysis(
     searches: list[str],
     upgrade_notes: str = "",
     effort: str | None = None,
+    suggested_fix: str = "",
 ) -> Analysis:
     problems: list[str] = []
     if not explanation.strip():
         problems.append("An explanation is required.")
+    if len(evidence) > text.MAX_EVIDENCE:
+        problems.append(f"Cite at most {text.MAX_EVIDENCE} places: the ones that matter most.")
 
     checked: list[Evidence] = []
     for item in evidence:
@@ -82,6 +86,7 @@ def check_analysis(
         searches=count_matches(project, dict.fromkeys(wanted), skip=finding.package.locations),
         upgrade_notes=upgrade_notes.strip(),
         effort=effort,
+        suggested_fix=suggested_fix.strip(),
     )
 
 

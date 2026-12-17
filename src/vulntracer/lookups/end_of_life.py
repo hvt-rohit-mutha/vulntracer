@@ -16,7 +16,8 @@ INSTALLED_FOLDERS = {
 }  # fmt: skip
 """Never the project's own code: history, caches and installed packages."""
 _OFTEN_GENERATED = {"env", "dist", "build", "target", "bin", "obj"}
-_SOON = timedelta(days=90)
+_SOON = timedelta(days=183)
+"""Support that ends within about 6 months is reported too."""
 _MAX_BYTES = 1_000_000
 _NUMBER = r"(\d+(?:\.\d+)*)"
 
@@ -164,7 +165,21 @@ def _judge(runtime: Runtime, product: dict[str, Any], today: date) -> EolItem | 
         location=runtime.location,
         ended=ended,
         date=end,
+        supported=_supported(product.get("releases", []), today),
     )
+
+
+def _supported(releases: list[dict[str, Any]], today: date) -> str | None:
+    """The newest release still supported, preferring long-term releases where there are any."""
+    alive = [
+        r
+        for r in releases
+        if not r.get("isEol")
+        and not (r.get("eolFrom") and date.fromisoformat(r["eolFrom"]) <= today)
+    ]
+    lasting = [r for r in alive if r.get("isLts")]
+    chosen = (lasting or alive)[:1]
+    return str(chosen[0]["name"]) if chosen else None
 
 
 def _release(version: str, releases: list[dict[str, Any]]) -> dict[str, Any] | None:

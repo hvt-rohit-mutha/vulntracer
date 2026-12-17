@@ -69,6 +69,8 @@ class Analysis(BaseModel):
     searches: list[Search] = Field(default_factory=list)
     upgrade_notes: str = ""
     effort: str | None = None
+    suggested_fix: str = ""
+    """How to change the project's code, as advice for a person. Nothing is ever edited."""
 
 
 class Finding(BaseModel):
@@ -150,6 +152,8 @@ class EolItem(BaseModel):
     location: str
     ended: bool
     date: datetime.date | None = None
+    supported: str | None = None
+    """The newest release that is still supported, to move to."""
 
 
 class Change(BaseModel):
@@ -159,3 +163,45 @@ class Change(BaseModel):
     name: str
     before: list[str]
     after: list[str]
+
+
+class IssueKind(StrEnum):
+    SECURITY = "security"
+    OUT_OF_SUPPORT = "out_of_support"
+    DEPRECATED = "deprecated"
+
+
+class Risk(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class Issue(BaseModel):
+    """One row of the issues table: what was found, where, how to fix it, and how risky it is."""
+
+    kind: IssueKind
+    title: str
+    name: str
+    """The package, runtime or framework."""
+    ids: list[str] = Field(default_factory=list)
+    subject: str
+    """What has the issue, as "name version"."""
+    declared_in: list[str] = Field(default_factory=list)
+    """The files that set the version."""
+    update_to: str | None = None
+    """The version to move to. None when there is none."""
+    brought_in_by: list[str] = Field(default_factory=list)
+    parent_updates: list[ParentUpdate] = Field(default_factory=list)
+    analysed: bool = False
+    """Whether an AI looked at the code for this issue."""
+    verdict: Verdict | None = None
+    used_at: list[Evidence] = Field(default_factory=list)
+    searches: list[Search] = Field(default_factory=list)
+    """Lines of the project's code that use the vulnerable part, each checked."""
+    suggestion: str = ""
+    """The AI's suggested fix, for a person to review. Never applied."""
+    risk: Risk
+    risk_reason: str
+    finding_id: str | None = None

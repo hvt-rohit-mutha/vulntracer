@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.padding import Padding
 from rich.text import Text
 
-from ..models import Finding, Severity
+from ..models import Finding, Risk, Severity
 from ..report import Report
 from . import wording as w
 
@@ -21,7 +21,13 @@ _COLOURS = {
 }
 
 
-_FINDINGS_SHOWN, _PACKAGES_SHOWN = 3, 15
+_RISK_COLOURS = {
+    Risk.CRITICAL: "bold red",
+    Risk.HIGH: "red",
+    Risk.MEDIUM: "yellow",
+    Risk.LOW: "cyan",
+}
+_FINDINGS_SHOWN, _PACKAGES_SHOWN, _ISSUES_SHOWN = 3, 15, 5
 
 
 def render_terminal(
@@ -58,8 +64,27 @@ def render_terminal(
         for finding in report.resolved:
             line(*_summary(finding), indent=2)
 
-    number = 0
     shortened = False
+    if report.issues:
+        heading("Issues")
+        issues = report.issues if full else report.issues[:_ISSUES_SHOWN]
+        for number, issue in enumerate(issues, 1):
+            line(
+                f"{number}. ", (w.RISKS[issue.risk], _RISK_COLOURS[issue.risk]),
+                f"  {w.KINDS[issue.kind]}  ", (w.issue_name(issue), "bold"),
+            )  # fmt: skip
+            line((w.issue_declared(issue), "dim"), indent=3)
+            for used in w.issue_used(issue):
+                line(used, indent=3)
+            line(("Fix: ", "bold"), "; ".join(w.issue_fix(issue)), indent=3)
+            if issue.suggestion:
+                line((f"{w.AI_SUGGESTION}: ", "bold"), w.plain(issue.suggestion), indent=3)
+            line(("Risk: ", "bold"), w.issue_risk(issue), indent=3)
+        if hidden := len(report.issues) - len(issues):
+            shortened = True
+            line((f"and {w.count(hidden, 'more issue')} (use --all)", "dim"), indent=3)
+
+    number = 0
     for title, actions in w.by_priority(report):
         heading(title)
         shown = actions if full else actions[: max(0, _PACKAGES_SHOWN - number)]
@@ -94,10 +119,10 @@ def render_terminal(
                  (f"  {w.plain(item.location)}", "dim"), indent=2)  # fmt: skip
     if report.outdated:
         heading("Newer versions")
-        newer = report.outdated if full else report.outdated[:_PACKAGES_SHOWN]
+        newer, hidden = w.newer_versions(report, everything=full)
         for outdated in newer:
             line((w.plain(outdated.package.name), "bold"), f"  {w.outdated(outdated)}", indent=2)
-        if hidden := len(report.outdated) - len(newer):
+        if hidden:
             shortened = True
             line((f"and {hidden} more", "dim"), indent=2)
     if report.notices:

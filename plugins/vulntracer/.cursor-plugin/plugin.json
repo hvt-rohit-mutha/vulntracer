@@ -1,6 +1,6 @@
 {
   "name": "vulntracer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find risky dependencies, check whether your code is affected, and see what to fix first.",
   "author": { "name": "Rohit Mutha" },
   "license": "Apache-2.0",

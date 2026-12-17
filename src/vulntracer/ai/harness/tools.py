@@ -94,6 +94,10 @@ TOOLS = [
                     "enum": ["S", "M", "L", ""],
                     "description": text.EFFORT + ' Use "" if you do not know.',
                 },
+                "suggested_fix": {
+                    "type": "string",
+                    "description": text.SUGGESTED_FIX + ' Use "" if you have none.',
+                },
             }
         ),
     ),

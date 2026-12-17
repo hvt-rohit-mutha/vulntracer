@@ -16,6 +16,8 @@ h1 { font-size: 1.5rem; margin: 0; } h2 { font-size: 1.2rem; margin: 2.25rem 0 .
 ul { margin: .6rem 0 0; padding-left: 1.2rem; } li { margin: .35rem 0; overflow-wrap: anywhere; }
 .answer { border-left: 3px solid var(--line); padding-left: .75rem; margin: .4rem 0; }
 code { font: .88em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; } a { color: var(--blue); } .severity { font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; } th, td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; } th { background: var(--card); }
+td p { margin: 0 0 .3rem; } .risk { font-weight: 600; } .critical-risk, .high-risk { color: var(--red); } .medium-risk { color: var(--amber); } .low-risk { color: var(--blue); }
 </style>
 </head>
 <body>
@@ -36,6 +38,22 @@ code { font: .88em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 {% for f in report.resolved %}<li><code>{{ f.package.name }}</code> {{ f.summary }} <span class="soft">({{ w.severity(f) }}; {{ f.advisory_ids | join(", ") }})</span></li>
 {% endfor %}
 </ul>
+{% endif %}
+
+{% if report.issues %}
+<h2>Issues ({{ report.issues | length }})</h2>
+<table>
+<tr><th>Issue</th><th>Found in</th><th>Type</th><th>Fix and recommendation</th><th>Risk</th></tr>
+{% for i in report.issues %}
+<tr>
+<td>{{ w.issue_name(i) }}</td>
+<td><p>{{ w.issue_declared(i) }}</p>{% for u in w.issue_used(i) %}<p>{{ u }}</p>{% endfor %}</td>
+<td>{{ w.KINDS[i.kind] }}</td>
+<td>{% for f in w.issue_fix(i) %}<p>{{ f }}</p>{% endfor %}{% if i.suggestion %}<p><b>{{ w.AI_SUGGESTION }}:</b> {{ w.plain(i.suggestion) }}</p>{% endif %}</td>
+<td><span class="risk {{ i.risk.value }}-risk">{{ w.RISKS[i.risk] }}</span> <span class="soft">({{ i.risk_reason }})</span></td>
+</tr>
+{% endfor %}
+</table>
 {% endif %}
 
 {% for title, actions in w.by_priority(report) %}
@@ -78,8 +96,10 @@ code { font: .88em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 {% if report.outdated %}
 <h2>Newer versions</h2>
 <ul>
-{% for o in report.outdated %}<li><code>{{ o.package.name }}</code> {{ w.outdated(o) }}</li>
+{% set newer, hidden = w.newer_versions(report) %}
+{% for o in newer %}<li><code>{{ o.package.name }}</code> {{ w.outdated(o) }}</li>
 {% endfor %}
+{% if hidden %}<li class="soft">and {{ hidden }} more (in the JSON report)</li>{% endif %}
 </ul>
 {% endif %}
 {% if report.notices %}

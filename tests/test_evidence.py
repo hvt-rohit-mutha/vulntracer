@@ -188,3 +188,21 @@ def test_only_a_direct_package_can_be_called_unreachable(project, finding, direc
         check(project, finding, verdict=Verdict.UNREACHABLE, searches=["_.template"])
     assert check(project, finding, verdict=Verdict.UNSURE, searches=["_.template"])
     assert check(project, finding, evidence=[cite()])
+
+
+def test_a_suggested_fix_is_kept_as_written(project, finding):
+    analysis = check_analysis(
+        project, finding, verdict=Verdict.REACHABLE, explanation="because",
+        evidence=[cite()], searches=[], suggested_fix="  Escape x before the template.  ",
+    )  # fmt: skip
+
+    assert analysis.suggested_fix == "Escape x before the template."
+
+
+def test_at_most_twenty_places_can_be_cited(project, finding):
+    (project / "src" / "many.js").write_text("_.template(x)\n" * 21)
+    places = [cite("src/many.js", n, "_.template(x)") for n in range(1, 22)]
+
+    with pytest.raises(EvidenceError, match="20"):
+        check(project, finding, evidence=places)
+    assert len(check(project, finding, evidence=places[:20]).evidence) == 20

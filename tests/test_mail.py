@@ -6,7 +6,6 @@ import pytest
 from test_reports import make_finding, make_report
 
 from vulntracer.mail import SERVICE_VARIABLE, EmailError, check_addresses, compose, send_report
-from vulntracer.reports.html import render_html
 
 ANSWER_PAGE = "https://script.googleusercontent.com/macros/echo?user_content_key=abc"
 
@@ -37,7 +36,8 @@ def test_the_email_names_the_project_and_the_updates_to_make_first():
     for body in (body_html, text):
         assert "lodash" in body
         assert "4.17.15 → 4.17.21" in body
-        assert "vulntracer-report.html" in body
+        assert "vulntracer-report.pdf" in body
+    assert "Vulntracer</span>" in body_html, "the email carries the Vulntracer header"
 
 
 def test_a_clean_report_says_so_and_lists_no_updates():
@@ -71,11 +71,14 @@ def service(answer, seen):
     return httpx.MockTransport(handle)
 
 
-def test_the_report_is_sent_with_the_summary_and_the_page_attached():
+SENT = {"ok": True, "sent": 1, "attached": "vulntracer-report.pdf"}
+
+
+def test_the_report_is_sent_with_the_summary_and_the_pdf_attached():
     report = make_report(make_finding())
     seen = []
 
-    sent = send_report(report, ["a@x.com"], transport=service({"ok": True, "sent": 1}, seen))
+    sent = send_report(report, ["a@x.com"], transport=service(SENT, seen))
 
     assert sent == 1
     post, answer = seen
@@ -85,14 +88,15 @@ def test_the_report_is_sent_with_the_summary_and_the_page_attached():
     assert payload["recipients"] == ["a@x.com"]
     assert payload["subject"].startswith("1 known vulnerability")
     assert "lodash" in payload["summary_text"]
-    assert base64.b64decode(payload["report_base64"]).decode() == render_html(report)
+    assert payload["report_type"] == "pdf"
+    assert base64.b64decode(payload["report_base64"]).startswith(b"%PDF-")
 
 
 def test_the_service_address_can_be_changed_for_testing(monkeypatch):
     monkeypatch.setenv(SERVICE_VARIABLE, "https://mail.example.test/send")
     seen = []
 
-    send_report(make_report(), ["a@x.com"], transport=service({"ok": True, "sent": 1}, seen))
+    send_report(make_report(), ["a@x.com"], transport=service(SENT, seen))
 
     assert seen[0].url.host == "mail.example.test"
 
@@ -102,6 +106,13 @@ def test_an_answer_that_sent_nothing_is_not_taken_as_sent():
 
     with pytest.raises(EmailError, match="answered without sending"):
         send_report(make_report(), ["a@x.com"], transport=service(placeholder, []))
+
+
+def test_a_service_from_before_pdfs_is_reported():
+    old = {"ok": True, "sent": 1}
+
+    with pytest.raises(EmailError, match="out of date"):
+        send_report(make_report(), ["a@x.com"], transport=service(old, []))
 
 
 def test_a_refusal_from_the_service_is_passed_on():

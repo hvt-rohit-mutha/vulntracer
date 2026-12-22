@@ -8,9 +8,13 @@ middle number can add features and change how things work; the last number is fo
 ### Added
 
 - `--email` for `vulntracer scan` and `vulntracer analyze` emails the report to up to 5 addresses:
-  a short summary, with the full HTML report attached. `--email-only-if-findings` sends it only
+  a short summary, with the full report attached as a PDF. `--email-only-if-findings` sends it only
   when there is at least one issue. Addresses are checked before the scan starts.
 - An `email_report` tool, so an AI tool can email the report when asked.
+- A PDF report with Vulntracer's branding: `--format pdf` writes `vulntracer-report.pdf`, and the
+  plugin's `write_report` can save one. It has a summary of the risks, the issues table and every
+  finding, with numbered pages. Text in scripts that the PDF's built-in font does not cover is
+  shown as "?"; the HTML and JSON reports keep it. Vulntracer now needs `reportlab`.
 - The Vulntracer email service (`service/`), a Google Apps Script web app that sends the emails.
   Users need no account or key. It sends at most 20 emails an hour and 100 recipients a day.
 

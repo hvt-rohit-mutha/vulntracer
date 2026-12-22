@@ -35,6 +35,7 @@ vulntracer scan                              # this folder
 vulntracer scan ../shop --all                # another folder, with every issue
 vulntracer scan --base main                  # only what your branch changes
 vulntracer scan --format html                # a page to share: vulntracer-report.html
+vulntracer scan --format pdf                 # a branded PDF: vulntracer-report.pdf
 vulntracer scan --format json -o result.json
 vulntracer scan --fail-on high               # exit code 1 for high or critical findings
 ```
@@ -50,7 +51,7 @@ vulntracer scan --email alice@example.com --email bob@example.com
 vulntracer scan --email alice@example.com,bob@example.com --email-only-if-findings
 ```
 
-The email has a short summary, with the full HTML report attached. In an AI tool, ask: *"Scan this
+The email has a short summary, with the full report attached as a PDF. In an AI tool, ask: *"Scan this
 project and email the report to alice@example.com."* There is nothing to set up: the Vulntracer
 email service sends it. It can send to 100 recipients a day in all, so if it says the limit is
 reached, try again the next day.

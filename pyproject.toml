@@ -19,13 +19,14 @@ dependencies = [
   "packaging>=24",
   "platformdirs>=4",
   "pydantic>=2.7",
+  "reportlab>=4.4",
   "rich>=13",
   "typer>=0.12",
 ]
 
 [project.optional-dependencies]
 ai = ["anthropic>=2.21", "openai>=3.71", "keyring>=25"]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-reportlab"]
 
 [project.urls]
 Repository = "https://github.com/hvt-rohit-mutha/vulntracer"

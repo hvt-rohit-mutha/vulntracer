@@ -163,3 +163,10 @@ def test_a_failed_email_has_its_own_exit_code(run, monkeypatch):
     assert result.exit_code == 2
     assert "daily email limit" in result.output
     assert "lodash" in result.output, "the report is still shown"
+
+
+def test_pdf_goes_to_a_file_by_default(run, tmp_path):
+    result = run(make_report(make_finding()), "scan", "--format", "pdf")
+
+    assert result.exit_code == 0
+    assert (tmp_path / "vulntracer-report.pdf").read_bytes().startswith(b"%PDF-")

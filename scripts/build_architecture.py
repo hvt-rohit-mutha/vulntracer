@@ -1,7 +1,7 @@
 # ruff: noqa: E501  (the diagram text is easier to edit as whole sentences)
 """Draw docs/Vulntracer_Architecture.pdf, the architecture diagram.
 
-Needs reportlab, which Vulntracer itself does not use: pip install reportlab
+Uses reportlab, which Vulntracer also uses for its PDF report.
 Run it after a change that the diagram shows: python scripts/build_architecture.py
 """
 

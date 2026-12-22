@@ -128,7 +128,13 @@ async def test_the_real_command_speaks_mcp():
         await session.initialize()
         tools = {tool.name for tool in (await session.list_tools()).tools}
 
-    assert tools == {"scan_repository", "get_finding", "record_analysis", "write_report"}
+    assert tools == {
+        "scan_repository",
+        "get_finding",
+        "record_analysis",
+        "write_report",
+        "email_report",
+    }
 
 
 async def test_the_ai_is_told_what_brings_in_an_indirect_package(monkeypatch, project):
@@ -176,3 +182,40 @@ async def test_the_server_tells_the_assistant_to_scan_first_and_the_rules():
 
     assert "start with scan_repository" in instructions
     assert "Never edit, create or delete" in instructions
+
+
+async def test_the_report_can_be_emailed_with_the_analyses_in_it(call, project, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        assistant_server, "send_report", lambda report, to: sent.append((report, to)) or len(to)
+    )
+    scan = (await call("scan_repository", path=str(project)))["scan_id"]
+    await call(
+        "record_analysis", scan_id=scan, finding_id=FINDING, verdict="likely_reachable",
+        explanation="Input reaches template.",
+        evidence=[{"file": "src/a.js", "line": 2, "snippet": "_.template(input)"}],
+    )  # fmt: skip
+
+    result = await call("email_report", scan_id=scan, recipients=["a@x.com", "b@y.org"])
+
+    assert result == {"sent_to": ["a@x.com", "b@y.org"]}
+    report, to = sent[0]
+    assert to == ["a@x.com", "b@y.org"]
+    assert any(f.analysis for f in report.findings), "the analysis is in what was sent"
+
+
+async def test_emailing_needs_a_scan_and_good_addresses(call, project):
+    assert "Unknown scan_id" in await call("email_report", scan_id="nope", recipients=["a@x.com"])
+    scan = (await call("scan_repository", path=str(project)))["scan_id"]
+
+    assert "Not sent" in await call("email_report", scan_id=scan, recipients=["not-an-address"])
+
+
+async def test_a_failed_email_is_explained(call, project, monkeypatch):
+    def fail(report, to):
+        raise assistant_server.EmailError("The email was not sent: too many emails this hour.")
+
+    monkeypatch.setattr(assistant_server, "send_report", fail)
+    scan = (await call("scan_repository", path=str(project)))["scan_id"]
+
+    assert "too many emails" in await call("email_report", scan_id=scan, recipients=["a@x.com"])

@@ -17,7 +17,10 @@ Vulntracer finds the facts. You read the code and judge which findings matter he
 4. **Report.** Call `write_report`, then tell the user: what to update first and why, for an
    indirect package what `parent_updates` says to do, anything under `not_checked`, and where the
    report is. Name every finding you did not investigate, or say how many there are.
-5. **Use the report's words.** Say "likely reachable" or "likely not reachable", never "confirmed":
+5. **Email it, only if asked.** If the user asks to email or send the report to someone, call
+   `email_report` after recording your analyses, with exactly the addresses they gave (at most 5).
+   Never add an address yourself. The user needs no account or key for this.
+6. **Use the report's words.** Say "likely reachable" or "likely not reachable", never "confirmed":
    the evidence check shows the lines exist, not that the reasoning is right. Give each issue the
    risk the report gives it; do not raise or lower it.
 
@@ -63,5 +66,6 @@ citation just to get it accepted; use `unsure` instead.
 
 If these tools are missing but the `vulntracer` command exists, run
 `vulntracer scan <folder> --format json`. You cannot record analyses this way, so give your
-conclusions in your answer. If the command is missing too, tell the user to install it as the
+conclusions in your answer. To email the report this way, add `--email <address>` for each
+address the user gave. If the command is missing too, tell the user to install it as the
 Vulntracer README describes. Do not install a package with this name from anywhere else.

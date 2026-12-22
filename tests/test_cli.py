@@ -104,3 +104,62 @@ def test_text_written_to_a_file_is_complete(run, tmp_path):
     run(make_report(*(make_finding("big", f"GHSA-{i}") for i in range(10))), "scan", "-o", "r.txt")
 
     assert "GHSA-9" in (tmp_path / "r.txt").read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def emails(monkeypatch):
+    """Record what would be emailed, without sending anything."""
+    sent = []
+
+    def fake_send(report, recipients):
+        sent.append(recipients)
+        return len(recipients)
+
+    monkeypatch.setattr(cli, "send_report", fake_send)
+    return sent
+
+
+def test_the_report_is_emailed_to_every_address(run, emails):
+    result = run(
+        make_report(make_finding()), "scan", "--email", "a@x.com, b@y.org", "--email", "c@z.io"
+    )
+
+    assert result.exit_code == 0
+    assert emails == [["a@x.com", "b@y.org", "c@z.io"]]
+    assert "Report emailed to a@x.com, b@y.org, c@z.io" in result.output
+
+
+def test_a_bad_address_stops_before_the_scan(run, emails):
+    result = run(make_report(), "scan", "--email", "not-an-address")
+
+    assert result.exit_code == 2
+    assert "not an email address" in result.output
+    assert result.calls == [], "nothing is scanned"
+    assert emails == []
+
+
+def test_a_clean_report_can_be_left_unsent(run, emails):
+    result = run(make_report(), "scan", "--email", "a@x.com", "--email-only-if-findings")
+
+    assert result.exit_code == 0
+    assert emails == []
+    assert "not emailed" in result.output
+
+
+def test_only_if_findings_needs_an_address(run):
+    result = run(make_report(), "scan", "--email-only-if-findings")
+
+    assert result.exit_code == 2
+    assert "needs --email" in result.output
+
+
+def test_a_failed_email_has_its_own_exit_code(run, monkeypatch):
+    def fail(report, recipients):
+        raise cli.EmailError("The email was not sent: the daily email limit is reached.")
+
+    monkeypatch.setattr(cli, "send_report", fail)
+    result = run(make_report(make_finding()), "scan", "--email", "a@x.com")
+
+    assert result.exit_code == 2
+    assert "daily email limit" in result.output
+    assert "lodash" in result.output, "the report is still shown"

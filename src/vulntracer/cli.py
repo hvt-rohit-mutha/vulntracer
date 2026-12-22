@@ -16,6 +16,7 @@ from .ai.harness import analyze as analyze_report
 from .ai.harness import choose
 from .config import commands as config_commands
 from .config.settings import SettingsError, load_settings
+from .mail import EmailError, check_addresses, send_report
 from .models import Finding, Severity
 from .pipeline import scan as scan_project
 from .report import REPORT_NAME, Report
@@ -40,6 +41,22 @@ class FailOn(StrEnum):
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
+
+
+Email = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--email",
+        metavar="ADDRESS",
+        help="Email the report to this address. Repeat it, or separate addresses with commas.",
+    ),
+]
+EmailOnlyIfFindings = Annotated[
+    bool,
+    typer.Option(
+        "--email-only-if-findings", help="With --email: send it only if there is an issue."
+    ),
+]
 
 
 def _show_version(wanted: bool) -> None:
@@ -75,11 +92,14 @@ def scan(
     everything: Annotated[
         bool, typer.Option("--all", help="Show every issue in the terminal, however many.")
     ] = False,
+    email: Email = None,
+    email_only_if_findings: EmailOnlyIfFindings = False,
 ) -> None:
     """Scan a project for vulnerable, outdated and end-of-life dependencies.
 
     Nothing in the project is installed, run or changed.
     """
+    recipients = _recipients(email, email_only_if_findings)
     status = Console(stderr=True)
     try:
         with status.status("Scanning... the first run also downloads osv-scanner (about 60 MB)."):
@@ -89,7 +109,37 @@ def scan(
         raise typer.Exit(_COULD_NOT_SCAN) from error
 
     _show(report, format, output, everything)
+    _send_email(report, recipients, email_only_if_findings)
     _check_fail_on(report, fail_on)
+
+
+def _recipients(email: list[str] | None, only_if_findings: bool) -> list[str]:
+    """Check the addresses before scanning, so that a mistake costs nothing."""
+    if not email:
+        if only_if_findings:
+            typer.echo("Error: --email-only-if-findings needs --email.", err=True)
+            raise typer.Exit(_COULD_NOT_SCAN)
+        return []
+    try:
+        return check_addresses(email)
+    except EmailError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(_COULD_NOT_SCAN) from error
+
+
+def _send_email(report: Report, recipients: list[str], only_if_findings: bool) -> None:
+    if not recipients:
+        return
+    if only_if_findings and not report.issues:
+        typer.echo("No issues found, so the report was not emailed.", err=True)
+        return
+    try:
+        with Console(stderr=True).status("Emailing the report..."):
+            send_report(report, recipients)
+    except EmailError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(_COULD_NOT_SCAN) from error
+    typer.echo(f"Report emailed to {', '.join(recipients)}.", err=True)
 
 
 def _show(report: Report, format: Format, output: Path | None, everything: bool) -> None:
@@ -150,12 +200,15 @@ def analyze(
     dry_run: Annotated[
         bool, typer.Option(help="Scan and show what would be sent to the AI, without sending.")
     ] = False,
+    email: Email = None,
+    email_only_if_findings: EmailOnlyIfFindings = False,
 ) -> None:
     """Scan a project, then ask an AI model whether the most urgent findings affect its code.
 
     The model reads the project through read-only tools, so parts of the code are sent to the
     AI service you choose. Set it up with: vulntracer config
     """
+    recipients = _recipients(email, email_only_if_findings)
     options = {
         "provider": provider,
         "model": model,
@@ -187,6 +240,8 @@ def analyze(
         )
         for finding in chosen:
             typer.echo(f"  {finding.id}  {finding.package.name} {finding.package.version}")
+        if recipients:
+            typer.echo(f"The report would be emailed to {', '.join(recipients)}.")
         return
 
     typer.echo(
@@ -210,7 +265,10 @@ def analyze(
     _show(report, format, output, everything)
     if failed is not None:
         typer.echo(f"Error: {failed}", err=True)
+        if recipients:
+            typer.echo("The report was not emailed, because the AI analysis failed.", err=True)
         raise typer.Exit(_COULD_NOT_SCAN)
+    _send_email(report, recipients, email_only_if_findings)
     _check_fail_on(report, fail_on)
 
 

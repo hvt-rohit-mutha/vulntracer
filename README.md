@@ -41,6 +41,20 @@ vulntracer scan --fail-on high               # exit code 1 for high or critical 
 
 Exit codes: `0` finished, `1` `--fail-on` was triggered, `2` the scan could not be done.
 
+## Email the report
+
+Add `--email` to `scan` or `analyze`, once for each address or with commas, up to 5:
+
+```
+vulntracer scan --email alice@example.com --email bob@example.com
+vulntracer scan --email alice@example.com,bob@example.com --email-only-if-findings
+```
+
+The email has a short summary, with the full HTML report attached. In an AI tool, ask: *"Scan this
+project and email the report to alice@example.com."* There is nothing to set up: the Vulntracer
+email service sends it. It can send to 100 recipients a day in all, so if it says the limit is
+reached, try again the next day.
+
 ## Use it in an AI tool
 
 Install Vulntracer first, then add the plugin. Run these in a copy of this repository.
@@ -94,6 +108,10 @@ registry. For PHP they also go to Packagist. Runtime names go to endoflife.date.
 does not send your code anywhere. In an AI tool, the AI reads your code under that tool's own terms.
 With `vulntracer analyze`, the advisories and the parts of your code that the model asks to read go
 to the AI service you set up; nothing else does, and secret files are never shown to it.
+With `--email`, the report goes to the Vulntracer email service, which runs on Google Apps Script
+and sends it from a Vulntracer Gmail account, where a copy stays in the Sent folder. The report
+holds package names and versions, the project folder's name and, after an AI analysis, the lines
+of code the AI cited.
 
 ## With Dependabot
 

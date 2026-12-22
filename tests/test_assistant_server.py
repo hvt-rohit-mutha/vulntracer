@@ -219,3 +219,11 @@ async def test_a_failed_email_is_explained(call, project, monkeypatch):
     scan = (await call("scan_repository", path=str(project)))["scan_id"]
 
     assert "too many emails" in await call("email_report", scan_id=scan, recipients=["a@x.com"])
+
+
+async def test_the_report_can_be_saved_as_a_pdf(call, project):
+    scan = (await call("scan_repository", path=str(project)))["scan_id"]
+    result = await call("write_report", scan_id=scan, format="pdf")
+
+    assert result["path"].endswith("vulntracer-report.pdf")
+    assert (project / "vulntracer-report.pdf").read_bytes().startswith(b"%PDF-")

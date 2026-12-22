@@ -20,7 +20,7 @@ from .mail import EmailError, check_addresses, send_report
 from .models import Finding, Severity
 from .pipeline import scan as scan_project
 from .report import REPORT_NAME, Report
-from .reports import Format, render
+from .reports import Format, render, render_file
 from .reports.terminal import render_terminal
 from .scanner.osv_scanner import EngineError
 
@@ -143,10 +143,13 @@ def _send_email(report: Report, recipients: list[str], only_if_findings: bool) -
 
 
 def _show(report: Report, format: Format, output: Path | None, everything: bool) -> None:
-    if output is None and format is Format.HTML:
-        output = Path(f"{REPORT_NAME}.html")
+    if output is None and format in (Format.HTML, Format.PDF):
+        output = Path(f"{REPORT_NAME}.{format.value}")
     if output is not None:
-        output.write_text(render(report, format), encoding="utf-8")
+        if format is Format.PDF:
+            output.write_bytes(render_file(report, format))
+        else:
+            output.write_text(render(report, format), encoding="utf-8")
         typer.echo(f"Report written to {output}", err=True)
     elif format is Format.TERMINAL:
         typer.echo(render_terminal(report, colour=sys.stdout.isatty(), full=everything))

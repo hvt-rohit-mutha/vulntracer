@@ -14,17 +14,19 @@ This folder is for the maintainers who deploy it. Vulntracer users never need it
 
 ## What it does
 
-The client POSTs JSON: `recipients`, `subject`, `summary_html`, `summary_text`, `report_base64`
-and `version`. The script:
+The client POSTs JSON: `recipients`, `subject`, `summary_html`, `summary_text`, `report_base64`,
+`report_type` (`pdf`, or `html`, which is assumed when it is left out) and `version`. The script:
 
 1. checks the request: 1 to 5 valid addresses, a subject and summary, a report of at most 5 MB;
 2. applies the limits: at most 20 emails an hour in total, and never past Google's daily quota;
 3. sends one email from the account, named "Vulntracer", with the subject
    `Vulntracer report: ...`, the summary as its body and the report attached as
-   `vulntracer-report.html`.
+   `vulntracer-report.pdf` (or `.html`).
 
 It always answers HTTP 200, because a web app cannot set a status code: `{"ok": true, "sent": 2}`
-or `{"ok": false, "error": "..."}`. A POST is first answered with a redirect to that answer, so
+with the name of the file it attached, such as `"attached": "vulntracer-report.pdf"`, or
+`{"ok": false, "error": "..."}`. The client checks that name, so it notices an out-of-date
+deployment. A POST is first answered with a redirect to that answer, so
 clients must follow redirects. A GET answers `{"ok": true, "service": "vulntracer-mail"}`.
 
 Nothing is stored except the hourly counter. Sent emails do stay in the account's **Sent** folder.

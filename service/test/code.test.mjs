@@ -7,7 +7,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../Code.gs", import.meta.url), "utf8");
-const REPORT = "<html><body>Report</body></html>";
+const REPORT = "%PDF-1.4 report";
 
 function load({ quota = 100, sendEmail } = {}) {
   const sent = [];
@@ -56,6 +56,7 @@ function request(changes = {}) {
     summary_html: "<p>Summary</p>",
     summary_text: "Summary",
     report_base64: Buffer.from(REPORT).toString("base64"),
+    report_type: "pdf",
     version: "0.4.0",
     ...changes,
   };
@@ -69,7 +70,7 @@ test("GET shows that the service is running", () => {
 test("a good request sends one email with the report attached", () => {
   const { post, sent } = load();
 
-  assert.deepEqual(post(request()), { ok: true, sent: 2 });
+  assert.deepEqual(post(request()), { ok: true, sent: 2, attached: "vulntracer-report.pdf" });
   assert.equal(sent.length, 1);
   const email = sent[0];
   assert.equal(email.to, "a@example.com,b@example.org");
@@ -78,9 +79,17 @@ test("a good request sends one email with the report attached", () => {
   assert.equal(email.body, "Summary");
   assert.equal(email.name, "Vulntracer");
   assert.equal(email.attachments.length, 1);
-  assert.equal(email.attachments[0].name, "vulntracer-report.html");
-  assert.equal(email.attachments[0].type, "text/html");
+  assert.equal(email.attachments[0].name, "vulntracer-report.pdf");
+  assert.equal(email.attachments[0].type, "application/pdf");
   assert.equal(email.attachments[0].text, REPORT);
+});
+
+test("without a report_type the report is attached as HTML, as before PDFs", () => {
+  const { post, sent } = load();
+  const answer = post(request({ report_type: undefined }));
+
+  assert.equal(answer.attached, "vulntracer-report.html");
+  assert.equal(sent[0].attachments[0].type, "text/html");
 });
 
 test("the subject is kept to one line of at most 150 characters", () => {
@@ -102,6 +111,9 @@ const refused = [
   ["a long summary", request({ summary_html: "x".repeat(200 * 1024) }), "too long"],
   ["a large report", request({ report_base64: "A".repeat(8 * 1024 * 1024) }), "too large"],
   ["a list for a body", [], "JSON object"],
+  ["an unknown report type", request({ report_type: "exe" }), "Unknown report_type"],
+  ["a report type from the prototype", request({ report_type: "__proto__" }), "Unknown report_type"],
+  ["a report type that is not text", request({ report_type: 1 }), "Unknown report_type"],
   ["text that is not JSON", "hello", "not JSON"],
 ];
 

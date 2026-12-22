@@ -4,9 +4,10 @@
  * `vulntracer scan --email ...` and the plugin's email_report tool POST a report here, and this
  * script emails it from the Gmail account that deployed it. Users set nothing up.
  *
- * Request (JSON): recipients, subject, summary_html, summary_text, report_base64, version.
+ * Request (JSON): recipients, subject, summary_html, summary_text, report_base64, report_type
+ * ("pdf" or "html"; html if left out) and version.
  * Answer (JSON, always HTTP 200, because a web app cannot set a status code):
- *   {"ok": true, "sent": 2}  or  {"ok": false, "error": "..."}
+ *   {"ok": true, "sent": 2, "attached": "vulntracer-report.pdf"}  or  {"ok": false, "error": "..."}
  *
  * Nothing is stored except an hourly counter for the rate limit. Deploy it as described in
  * service/README.md.
@@ -18,7 +19,10 @@ const MAX_SUMMARY_CHARS = 100 * 1024;
 const MAX_SUBJECT_CHARS = 150;
 const EMAILS_PER_HOUR = 20;
 const SUBJECT_PREFIX = "Vulntracer report: ";
-const REPORT_FILE = "vulntracer-report.html";
+const REPORT_TYPES = {
+  pdf: { mime: "application/pdf", file: "vulntracer-report.pdf" },
+  html: { mime: "text/html", file: "vulntracer-report.html" },
+};
 const ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 function doGet() {
@@ -56,10 +60,10 @@ function handle_(e) {
     body: email.text,
     name: "Vulntracer",
     attachments: [
-      Utilities.newBlob(Utilities.base64Decode(email.report), "text/html", REPORT_FILE),
+      Utilities.newBlob(Utilities.base64Decode(email.report), email.type.mime, email.type.file),
     ],
   });
-  return { ok: true, sent: email.to.length };
+  return { ok: true, sent: email.to.length, attached: email.type.file };
 }
 
 /** Check a request. Returns {ok: true, email} or {ok: false, error}. */
@@ -67,6 +71,11 @@ function validate(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { ok: false, error: "The request must be a JSON object." };
   }
+  const kind = body.report_type === undefined ? "html" : body.report_type;
+  if (typeof kind !== "string" || !Object.prototype.hasOwnProperty.call(REPORT_TYPES, kind)) {
+    return { ok: false, error: "Unknown report_type. Use pdf or html." };
+  }
+  const type = REPORT_TYPES[kind];
   const to = body.recipients;
   if (!Array.isArray(to) || to.length === 0) {
     return { ok: false, error: "Give at least one email address." };
@@ -99,6 +108,7 @@ function validate(body) {
       html: body.summary_html,
       text: body.summary_text,
       report: body.report_base64,
+      type: type,
     },
   };
 }

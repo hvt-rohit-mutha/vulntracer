@@ -44,7 +44,7 @@ Write a failing test first, then the change.
 | `ai/connectors/` | Claude, and OpenAI-compatible services, for `vulntracer analyze` |
 | `ai/harness/` | The built-in agent: which findings to ask about, the conversation, read-only tools |
 | `config/` | `vulntracer config`: the user's own settings and API keys |
-| `reports/` | Terminal, Markdown, HTML and JSON |
+| `reports/` | Terminal, Markdown, HTML, JSON and the branded PDF (`reports/pdf.py`) |
 | `mail.py` | Emails a report through the Vulntracer email service, for `--email` |
 | `service/` (top level) | The email service itself, a Google Apps Script web app. See its README |
 | `plugins/vulntracer/` | One plugin folder for all the AI tools |
@@ -52,7 +52,7 @@ Write a failing test first, then the change.
 `plugins/vulntracer/skills/vulntracer/SKILL.md` is generated. Edit the files in `ai/instructions/`,
 then run `python scripts/build_skill.py`. A test fails if the two disagree.
 
-The architecture diagram is drawn by `scripts/build_architecture.py` (it needs `pip install reportlab`).
+The architecture diagram is drawn by `scripts/build_architecture.py`, with reportlab.
 Rebuild it when you change something it shows.
 
 To update osv-scanner, change the version and every checksum in `scanner/osv_scanner.py`, then run the live tests.

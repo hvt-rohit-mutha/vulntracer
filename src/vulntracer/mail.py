@@ -2,8 +2,8 @@
 
 The service is a small Google Apps Script web app that the Vulntracer maintainers run (see
 service/README.md). It sends from its own Gmail account, so the person running Vulntracer sets
-nothing up: no account, key or setting. The email has a short summary, with the full HTML report
-attached.
+nothing up: no account, key or setting. The email has a short summary, with the full report
+attached as a branded PDF.
 
 What is sent: the report, which holds package names and versions, the project folder's name and,
 after AI analysis, the lines of code the AI cited.
@@ -18,7 +18,7 @@ import httpx
 
 from . import __version__
 from .report import Report
-from .reports.html import render_html
+from .reports.pdf import render_pdf
 from .reports.wording import by_priority, count, headline, plain, scope, update
 
 EMAIL_SERVICE = (
@@ -70,7 +70,7 @@ def compose(report: Report) -> tuple[str, str, str]:
     counts = " · ".join(f"{name}: {count(len(actions), 'package')}" for name, actions in groups)
     first = [(name, action) for name, actions in groups for action in actions][:TOP_UPDATES]
     issues = count(len(report.issues), "issue")
-    attached = "The full report is attached: open vulntracer-report.html in a browser."
+    attached = "The full report is attached as vulntracer-report.pdf."
     footer = f"Sent by Vulntracer {__version__}."
     if report.analysed_by:
         footer = f"Analysed by {plain(report.analysed_by)}. {footer}"
@@ -88,7 +88,12 @@ def compose(report: Report) -> tuple[str, str, str]:
 
     body = [
         '<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;'
-        'color:#1f2328;max-width:640px">',
+        'color:#1e293b;max-width:640px">',
+        '<div style="background:#0f172a;border-bottom:4px solid #0f766e;padding:14px 18px;'
+        'margin:0 0 16px">'
+        '<span style="color:#ffffff;font-size:20px;font-weight:700">Vulntracer</span>'
+        '<span style="color:#5eead4;font-size:12px;float:right;line-height:28px">'
+        "Dependency risk report</span></div>",
         f'<p style="font-size:16px;font-weight:600;margin:0 0 8px">{e(title)}</p>',
         f'<p style="margin:0 0 8px;color:#57606a">{e(scope(report))}</p>',
         f'<p style="margin:0 0 8px">{e(issues)} in total, riskiest first in the report.</p>',
@@ -120,10 +125,10 @@ def send_report(
     report: Report, recipients: list[str], *, transport: httpx.BaseTransport | None = None
 ) -> int:
     """Email the report through the Vulntracer email service. Returns how many it went to."""
-    page = render_html(report).encode("utf-8")
+    page = render_pdf(report)
     if len(page) > MAX_REPORT_BYTES:
         raise EmailError(
-            "The report is too large to email (over 5 MB). Save it with --format html and share"
+            "The report is too large to email (over 5 MB). Save it with --format pdf and share"
             " the file instead."
         )
     subject, body_html, body_text = compose(report)
@@ -133,6 +138,7 @@ def send_report(
         "summary_html": body_html,
         "summary_text": body_text,
         "report_base64": base64.b64encode(page).decode("ascii"),
+        "report_type": "pdf",
         "version": __version__,
     }
     try:
@@ -159,4 +165,10 @@ def send_report(
     if not isinstance(sent, int) or isinstance(sent, bool):
         # Only the real script says how many it sent; a placeholder deployment answers ok alone.
         raise EmailError("The email service answered without sending. It may not be set up yet.")
+    if answer.get("attached") != "vulntracer-report.pdf":
+        # A service from before PDFs would attach the PDF under an .html name.
+        raise EmailError(
+            "The email was sent, but the email service is out of date, so the attachment may"
+            " not open. Ask the Vulntracer maintainers to update it (see service/README.md)."
+        )
     return sent

@@ -42,7 +42,7 @@ async def test_the_skill_names_only_tools_that_exist():
     text = (PLUGIN / "skills" / "vulntracer" / "SKILL.md").read_text(encoding="utf-8")
     tools = {tool.name for tool in await create_server().list_tools()}
 
-    assert set(re.findall(r"`((?:scan|get|record|write)_\w+)`", text)) == tools
+    assert set(re.findall(r"`((?:scan|get|record|write|email)_\w+)`", text)) == tools
 
 
 def test_the_skill_is_built_from_the_shared_instructions():

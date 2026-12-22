@@ -3,6 +3,17 @@
 Versions follow [semantic versioning](https://semver.org): while the first number is 0, a new
 middle number can add features and change how things work; the last number is for fixes.
 
+## Unreleased
+
+### Added
+
+- `--email` for `vulntracer scan` and `vulntracer analyze` emails the report to up to 5 addresses:
+  a short summary, with the full HTML report attached. `--email-only-if-findings` sends it only
+  when there is at least one issue. Addresses are checked before the scan starts.
+- An `email_report` tool, so an AI tool can email the report when asked.
+- The Vulntracer email service (`service/`), a Google Apps Script web app that sends the emails.
+  Users need no account or key. It sends at most 20 emails an hour and 100 recipients a day.
+
 ## 0.3.0
 
 Reports start with an issues table. Everything in 0.2.0 still works as before.

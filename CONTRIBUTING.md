@@ -6,6 +6,7 @@ python -m venv .venv
 pytest -m "not live"                   # fast, no internet
 pytest -m live                         # uses the real osv-scanner
 ruff check . && ruff format --check . && mypy
+node --test "service/test/*.test.mjs" # the email service, if you change service/
 ```
 
 Write a failing test first, then the change.
@@ -44,6 +45,8 @@ Write a failing test first, then the change.
 | `ai/harness/` | The built-in agent: which findings to ask about, the conversation, read-only tools |
 | `config/` | `vulntracer config`: the user's own settings and API keys |
 | `reports/` | Terminal, Markdown, HTML and JSON |
+| `mail.py` | Emails a report through the Vulntracer email service, for `--email` |
+| `service/` (top level) | The email service itself, a Google Apps Script web app. See its README |
 | `plugins/vulntracer/` | One plugin folder for all the AI tools |
 
 `plugins/vulntracer/skills/vulntracer/SKILL.md` is generated. Edit the files in `ai/instructions/`,

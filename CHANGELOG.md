@@ -3,24 +3,10 @@
 Versions follow [semantic versioning](https://semver.org): while the first number is 0, a new
 middle number can add features and change how things work; the last number is for fixes.
 
-## Unreleased
-
-### Added
-
-- `--email` for `vulntracer scan` and `vulntracer analyze` emails the report to up to 5 addresses:
-  a short summary, with the full report attached as a PDF. `--email-only-if-findings` sends it only
-  when there is at least one issue. Addresses are checked before the scan starts.
-- An `email_report` tool, so an AI tool can email the report when asked.
-- A PDF report with Vulntracer's branding: `--format pdf` writes `vulntracer-report.pdf`, and the
-  plugin's `write_report` can save one. It has a summary of the risks, the issues table and every
-  finding, with numbered pages. Text in scripts that the PDF's built-in font does not cover is
-  shown as "?"; the HTML and JSON reports keep it. Vulntracer now needs `reportlab`.
-- The Vulntracer email service (`service/`), a Google Apps Script web app that sends the emails.
-  Users need no account or key. It sends at most 20 emails an hour and 100 recipients a day.
-
 ## 0.3.0
 
-Reports start with an issues table. Everything in 0.2.0 still works as before.
+Reports start with an issues table, can be saved as a PDF, and can be emailed. Everything in 0.2.0
+still works as before.
 
 ### Added
 
@@ -36,6 +22,16 @@ Reports start with an issues table. Everything in 0.2.0 still works as before.
 - The AI now lists every place that uses the vulnerable part, up to 20, and suggests a fix in
   words (`suggested_fix`). Reports label it "AI suggestion (review before applying)".
 - For an end-of-life item, reports name the release to move to.
+- `--email` for `vulntracer scan` and `vulntracer analyze` emails the report to up to 5 addresses:
+  a short summary, with the full report attached as a PDF. `--email-only-if-findings` sends it only
+  when there is at least one issue. Addresses are checked before the scan starts.
+- An `email_report` tool, so an AI tool can email the report when asked.
+- A PDF report with Vulntracer's branding: `--format pdf` writes `vulntracer-report.pdf`, and the
+  plugin's `write_report` can save one. It has a summary of the risks, the issues table and every
+  finding, with numbered pages. Text in scripts that the PDF's built-in font does not cover is
+  shown as "?"; the HTML and JSON reports keep it. Vulntracer now needs `reportlab`.
+- The Vulntracer email service (`service/`), a Google Apps Script web app that sends the emails.
+  Users need no account or key. It sends at most 20 emails an hour and 100 recipients a day.
 
 ### Changed
 

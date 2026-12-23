@@ -1,5 +1,9 @@
 # Vulntracer
 
+[![PyPI](https://img.shields.io/pypi/v/vulntracer)](https://pypi.org/project/vulntracer/)
+[![Python](https://img.shields.io/pypi/pyversions/vulntracer)](https://pypi.org/project/vulntracer/)
+[![License](https://img.shields.io/pypi/l/vulntracer)](https://github.com/hvt-rohit-mutha/vulntracer/blob/main/LICENSE)
+
 Scan a project's dependencies and see what to fix first. Run it in your terminal, let your AI
 coding tool run it, or give it your own AI key, to check whether your code really uses the
 vulnerable part.

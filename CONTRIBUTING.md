@@ -56,3 +56,15 @@ The architecture diagram is drawn by `scripts/build_architecture.py`, with repor
 Rebuild it when you change something it shows.
 
 To update osv-scanner, change the version and every checksum in `scanner/osv_scanner.py`, then run the live tests.
+
+## Releasing
+
+1. Set the new version in `pyproject.toml`, `src/vulntracer/__init__.py` and the four
+   `plugins/vulntracer/**/plugin.json` files, and give it a section in `CHANGELOG.md`.
+2. Merge that to `main`, then tag the merge and push the tag, for example
+   `git tag -a v0.3.1 -m "vulntracer 0.3.1"` and `git push origin v0.3.1`.
+3. `.github/workflows/release.yml` checks that the tag matches `pyproject.toml`, runs the tests,
+   builds, and publishes to PyPI through Trusted Publishing. No token is needed.
+4. Create a GitHub Release from the tag with that version's changelog notes.
+
+A version number can be published to PyPI only once.

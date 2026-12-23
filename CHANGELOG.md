@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while the first number is 0, a new
 middle number can add features and change how things work; the last number is for fixes.
 
+## Unreleased
+
+### Changed
+
+- The PyPI page links to the changelog and the project's home page, and the README shows PyPI
+  badges.
+- Releases are published to PyPI by a GitHub Actions workflow when a version tag is pushed, through
+  Trusted Publishing. See "Releasing" in CONTRIBUTING.md.
+
 ## 0.3.0
 
 Reports start with an issues table, can be saved as a PDF, and can be emailed. Everything in 0.2.0

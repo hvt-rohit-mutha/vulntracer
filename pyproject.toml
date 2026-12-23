@@ -29,7 +29,9 @@ ai = ["anthropic>=2.21", "openai>=3.71", "keyring>=25"]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-reportlab"]
 
 [project.urls]
+Homepage = "https://github.com/hvt-rohit-mutha/vulntracer"
 Repository = "https://github.com/hvt-rohit-mutha/vulntracer"
+Changelog = "https://github.com/hvt-rohit-mutha/vulntracer/blob/main/CHANGELOG.md"
 Issues = "https://github.com/hvt-rohit-mutha/vulntracer/issues"
 
 [project.scripts]

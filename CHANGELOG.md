@@ -10,7 +10,9 @@ middle number can add features and change how things work; the last number is fo
 - The PyPI page links to the changelog and the project's home page, and the README shows PyPI
   badges.
 - Releases are published to PyPI by a GitHub Actions workflow when a version tag is pushed, through
-  Trusted Publishing. See "Releasing" in CONTRIBUTING.md.
+  Trusted Publishing, after a maintainer approves it. See "Releasing" in CONTRIBUTING.md.
+- Every pull request and push to `main` runs ruff, mypy, the tests on Linux and Windows with
+  Python 3.11 and 3.13, and the email service's tests.
 
 ## 0.3.0
 
